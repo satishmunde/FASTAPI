@@ -1,58 +1,59 @@
-import jwt
+import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Union
-from passlib.context import CryptContext
-from app.core.config import settings
-from app.core.redis import get_redis_client
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+import bcrypt
+import jwt
+
+from app.core.cache import get_redis_client
+from app.core.config import settings
 
 ALGORITHM = "HS256"
 
 
 def get_password_hash(password: str) -> str:
-    """Hash the plain password using bcrypt context"""
-    return pwd_context.hash(password)
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify raw password matches the database hash"""
-    return pwd_context.verify(plain_password, hashed_password)
+    return bcrypt.checkpw(plain_password.encode(), hashed_password.encode())
 
 
-def create_access_token(subject: Union[str, Any], expires_delta: timedelta = None) -> str:
-    """Generate JWT access token"""
-    if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
-    else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.JWT_ACCESS_TOKEN_LIFETIME)
-    
-    to_encode = {"exp": expire, "sub": str(subject), "type": "access"}
-    encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
+def hash_otp(otp: str) -> str:
+    return hashlib.sha256(otp.encode()).hexdigest()
 
 
-def create_refresh_token(subject: Union[str, Any], expires_delta: timedelta = None) -> str:
-    """Generate JWT refresh token"""
-    if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
-    else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.JWT_REFRESH_TOKEN_LIFETIME)
-        
-    to_encode = {"exp": expire, "sub": str(subject), "type": "refresh"}
-    encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
+def generate_otp() -> str:
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def create_access_token(subject: Union[str, Any], expires_delta: timedelta | None = None) -> str:
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(minutes=settings.JWT_ACCESS_TOKEN_LIFETIME)
+    )
+    payload = {"exp": expire, "sub": str(subject), "type": "access"}
+    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=ALGORITHM)
+
+
+def create_refresh_token(subject: Union[str, Any], expires_delta: timedelta | None = None) -> str:
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(minutes=settings.JWT_REFRESH_TOKEN_LIFETIME)
+    )
+    payload = {
+        "exp": expire,
+        "sub": str(subject),
+        "type": "refresh",
+        "jti": secrets.token_urlsafe(16),
+    }
+    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=ALGORITHM)
 
 
 def blacklist_token(token: str, expires_in_seconds: int = 86400) -> None:
-    """Store JWT in Redis blacklist to immediately block it"""
-    redis_client = get_redis_client()
-    redis_key = f"blacklisted_token:{token}"
-    redis_client.setex(redis_key, expires_in_seconds, "true")
+    client = get_redis_client()
+    client.setex(f"blacklisted_token:{token}", expires_in_seconds, "true")
 
 
 def is_token_blacklisted(token: str) -> bool:
-    """Check if token exists in Redis blacklist"""
-    redis_client = get_redis_client()
-    redis_key = f"blacklisted_token:{token}"
-    return redis_client.exists(redis_key) > 0
+    client = get_redis_client()
+    return client.exists(f"blacklisted_token:{token}") > 0

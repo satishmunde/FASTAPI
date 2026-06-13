@@ -1,0 +1,47 @@
+# Prometheus Configuration
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # FastAPI Application Metrics (via prometheus-fastapi-instrumentator)
+  - job_name: 'fastapi'
+    static_configs:
+      - targets: ['app:8000']
+    metrics_path: /metrics
+    scrape_interval: 10s
+
+  # Nginx Metrics (via nginx-exporter)
+  - job_name: 'nginx'
+    static_configs:
+      - targets: ['nginx:8080']
+
+  # PostgreSQL Metrics (via postgres-exporter)
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+
+  # Redis Metrics (via redis-exporter)
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+
+  # Celery Worker Metrics
+  - job_name: 'celery'
+    static_configs:
+      - targets: ['celery_worker:8001']

@@ -1,58 +1,49 @@
-# FastAPI Template Boilerplate Makefile
-# Common development tasks
+.PHONY: help install sync run celery migrate test lint typecheck coverage clean
 
-.PHONY: help install run celery migrate-init migrate-create migrate-run clean
-
-# Default target
 help:
-	@echo "FastAPI Template Boilerplate - Available Commands:"
-	@echo ""
-	@echo "Development:"
-	@echo "  install      Install Python dependencies"
-	@echo "  run          Start FastAPI development server with Uvicorn"
-	@echo "  celery       Start Celery worker background process"
-	@echo "  clean        Clean Python cache files"
-	@echo ""
-	@echo "Database (Alembic):"
-	@echo "  migrate-init   Initialize Alembic migration config"
-	@echo "  migrate-create Description='migration name' Generate database migration script"
-	@echo "  migrate-run    Apply database migrations to the target database"
+	@echo "FastAPI Core Services"
+	@echo "  install    Create venv and install dependencies with uv"
+	@echo "  sync       Sync dependencies from pyproject.toml"
+	@echo "  run        Start development server"
+	@echo "  celery     Start Celery worker"
+	@echo "  migrate    Apply Alembic migrations"
+	@echo "  revision   Create Alembic migration (MSG=description)"
+	@echo "  test       Run pytest"
+	@echo "  lint       Run ruff"
+	@echo "  typecheck  Run mypy"
+	@echo "  coverage   Run pytest with coverage report"
 
-# Development Commands
 install:
-	@echo "Installing dependencies using Rust-based uv..."
-	uv pip install -r requirements.txt
-	@echo "✅ Dependencies installed successfully"
+	uv sync --all-extras
+
+sync:
+	uv sync --all-extras
 
 run:
-	@echo "Starting FastAPI development server..."
-	uvicorn main:app --reload --host 0.0.0.0 --port 8000
+	uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
 
 celery:
-	@echo "Starting Celery worker..."
-	celery -A app.core.celery_app worker --loglevel=info
+	uv run celery -A app.core.celery_app worker --loglevel=info
+
+migrate:
+	uv run alembic upgrade head
+
+revision:
+	uv run alembic revision --autogenerate -m "$(MSG)"
+
+test:
+	uv run pytest -q
+
+lint:
+	uv run ruff check .
+
+typecheck:
+	uv run mypy app main.py
+
+coverage:
+	uv run pytest --cov=app --cov=main --cov-report=term-missing -q
 
 clean:
-	@echo "Cleaning Python cache files..."
+	find . -type d -name __pycache__ -exec rm -rf {} +
 	find . -type f -name "*.pyc" -delete
-	find . -type d -name "__pycache__" -delete
-	find . -type d -name "*.egg-info" -exec rm -rf {} +
-	find . -type d -name ".pytest_cache" -exec rm -rf {} +
-	find . -type d -name ".mypy_cache" -exec rm -rf {} +
-	@echo "✅ Cleanup completed"
-
-# Migration Commands
-migrate-init:
-	@echo "Initializing Alembic migrations..."
-	alembic init alembic
-	@echo "✅ Alembic migrations folder initialized"
-
-migrate-create:
-	@echo "Generating database migration..."
-	alembic revision --autogenerate -m "$(Description)"
-	@echo "✅ Database migration script created"
-
-migrate-run:
-	@echo "Applying database migrations..."
-	alembic upgrade head
-	@echo "✅ Database migrations applied successfully"
+	rm -f test.db sql_app.db

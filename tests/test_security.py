@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from app.core.security import (
+from app.core.auth.security import (
     create_refresh_token,
     generate_otp,
     get_password_hash,

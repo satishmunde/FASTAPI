@@ -1,11 +1,10 @@
-from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
-from app.core.deps import get_current_active_user, get_current_superuser
-from app.core.schemas import DispatchResponse, MessageResponse
+from app.core.db.database import get_db
+from app.features.auth.deps import get_current_active_user, get_current_superuser
+from app.core.web.schemas import DispatchResponse, MessageResponse
 from app.features.notifications.repository import NotificationRepository
 from app.features.notifications.schemas import (
     FCMDeviceRegister,

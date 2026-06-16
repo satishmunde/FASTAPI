@@ -1,6 +1,6 @@
-# FastAPI Core Services
+# DineFlow Restaurant POS Server
 
-Feature-based FastAPI boilerplate with authentication, payments, and notifications.
+DineFlow Restaurant POS Server core services with authentication, payments, and notifications.
 
 ## Setup
 

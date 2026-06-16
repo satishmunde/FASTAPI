@@ -1,11 +1,11 @@
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
-from app.core.logging import get_logger
-from app.core.schemas import MessageResponse, TokenPair
-from app.core.security import get_password_hash, verify_password
-from app.core.token_service import (
+from app.core.db.database import get_db
+from app.core.observability.logging import get_logger
+from app.core.web.schemas import MessageResponse, TokenPair
+from app.features.auth.security import get_password_hash, verify_password
+from app.features.auth.token_service import (
     decode_token,
     issue_token_pair,
     refresh_tokens,
@@ -36,29 +36,31 @@ class AuthService:
         self.db = db
         self.users = UserRepository(db)
 
-    def request_otp(self, phone_number: str) -> MessageResponse:
+    def request_otp(self, identifier: str) -> MessageResponse:
         """Request OTP with brute-force protection."""
-        success = otp_service.create_and_send_sms_otp(phone_number)
+        success = otp_service.create_and_send_otp(identifier)
         if not success:
             raise HTTPException(status_code=429, detail="Too many OTP requests. Please try again later.")
         return MessageResponse(message="OTP sent successfully")
 
-    def verify_otp_and_login(self, phone_number: str, otp: str, password: str | None) -> TokenPair:
-        if not otp_service.verify_sms_otp(phone_number, otp):
+    def verify_otp_and_login(self, identifier: str, otp: str, password: str | None) -> TokenPair:
+        if not otp_service.verify_otp(identifier, otp):
             # Check if locked out
-            if otp_service._is_locked_out(phone_number):
+            channel = "auth_email" if "@" in identifier else "auth_sms"
+            from app.core.setup.container import container
+            if container.otp._is_locked_out(identifier, channel):
                 raise HTTPException(status_code=429, detail="Too many failed attempts. Please try again after 15 minutes.")
             raise HTTPException(status_code=400, detail="Invalid or expired OTP code")
 
-        user = self.users.get_by_phone(phone_number)
+        user = self.users.get_by_identifier(identifier)
         password_hash = get_password_hash(password) if password else None
 
         if not user:
             try:
-                user = self.users.create_with_profile(phone_number, password_hash)
+                user = self.users.create_with_profile(identifier, password_hash)
             except Exception as exc:
                 self.users.rollback()
-                logger.error("Registration failed", phone_number=phone_number, error=str(exc))
+                logger.error("Registration failed", identifier=identifier, error=str(exc))
                 raise HTTPException(status_code=500, detail="Registration failed") from exc
         else:
             user.is_verified = True
@@ -69,8 +71,8 @@ class AuthService:
 
         return issue_token_pair(user.id)
 
-    def login_with_password(self, phone_number: str, password: str) -> TokenPair:
-        user = self.users.get_by_phone(phone_number)
+    def login_with_password(self, identifier: str, password: str) -> TokenPair:
+        user = self.users.get_by_identifier(identifier)
         if not user or not user.password or not verify_password(password, user.password):
             raise HTTPException(status_code=401, detail="Invalid credentials")
         if not user.is_active:

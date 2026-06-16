@@ -14,14 +14,14 @@ os.environ.setdefault("JWT_SECRET_KEY", "test-jwt-secret-key-for-pytest-32chars"
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 os.environ.setdefault("CASHFREE_SECRET_KEY", "test-cashfree-secret-for-webhooks")
 
-from app.core.config import get_settings
-from app.core.security import create_access_token, get_password_hash
+from app.core.setup.config import get_settings
+from app.core.auth.security import create_access_token, get_password_hash
 
 get_settings.cache_clear()
 
 from sqlalchemy import text  # noqa: E402
 
-from app.core.database import Base, SessionLocal  # noqa: E402
+from app.core.db.database import Base, SessionLocal  # noqa: E402
 from app.features.users.models import Profile, User  # noqa: E402
 from main import app  # noqa: E402
 
@@ -43,8 +43,8 @@ def apply_migrations():
 @pytest.fixture(autouse=True)
 def fake_redis(monkeypatch):
     client = fakeredis.FakeRedis(decode_responses=True)
-    monkeypatch.setattr("app.core.cache.redis_client", client)
-    monkeypatch.setattr("app.core.cache.get_redis_client", lambda: client)
+    monkeypatch.setattr("app.core.cache.cache.valkey_client", client)
+    monkeypatch.setattr("app.core.cache.cache.get_valkey_client", lambda: client)
     yield client
     client.flushall()
 

@@ -1,7 +1,7 @@
 [project]
-name = "fastapi-core-services"
+name = "dineflow"
 version = "2.0.0"
-description = "Feature-based FastAPI boilerplate for auth, payments, and notifications with enhanced security, monitoring, and admin capabilities"
+description = "DineFlow Restaurant POS Server"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -22,6 +22,23 @@ dependencies = [
     "firebase-admin>=6.5.0",
     "structlog>=24.4.0",
     "prometheus-client>=0.21.0",
+    "nats-py>=2.8.0",
+    "valkey-glide>=2.4.1",
+    "valkey[hiredis]>=6.1.1",
+    "uvloop>=0.22.1",
+    "httptools>=0.8.0",
+    "orjson>=3.11.9",
+    "msgpack>=1.2.0",
+    "hiredis>=3.4.0",
+    "cachetools>=7.1.4",
+    "msgspec>=0.21.1",
+    "xxhash>=3.7.0",
+    "zstandard>=0.25.0",
+    "bitarray>=3.8.1",
+    "mmh3>=5.2.1",
+    "tenacity>=9.1.4",
+    "opentelemetry-sdk>=1.42.1",
+    "opentelemetry-instrumentation-fastapi>=0.63b1",
 ]
 
 [project.optional-dependencies]

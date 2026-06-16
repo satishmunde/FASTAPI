@@ -3,14 +3,15 @@ from datetime import datetime, timezone
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
-from app.core.logging import get_logger
-from app.core.schemas import DispatchResponse
-from app.core.websockets import manager as ws_manager
+from app.core.db.database import get_db
+from app.core.observability.logging import get_logger
+from app.core.web.schemas import DispatchResponse
+from app.core.messaging import ws_manager
 from app.features.notifications.models import FCMDevice, Notification
 from app.features.notifications.repository import FCMDeviceRepository, NotificationRepository, UserLookupRepository
 from app.features.notifications.schemas import NotificationCreate, NotificationResponse
-from app.features.notifications.tasks import send_fcm_notification_task
+import json
+from app.core.setup.container import container
 
 logger = get_logger(__name__)
 
@@ -76,7 +77,18 @@ class FCMService:
         data: dict | None = None,
     ) -> None:
         if device and device.active:
-            send_fcm_notification_task.delay(device.registration_id, title, message, data)
+            import asyncio
+            payload = json.dumps({
+                "registration_id": device.registration_id,
+                "title": title,
+                "body": message,
+                "data": data
+            }).encode()
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(container.nats.js_publish("notifications.fcm.send", payload))
+            except RuntimeError:
+                pass
 
 
 class NotificationDispatchService:

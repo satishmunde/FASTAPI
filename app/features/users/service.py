@@ -1,8 +1,8 @@
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
-from app.core.logging import get_logger
+from app.core.db.database import get_db
+from app.core.observability.logging import get_logger
 from app.features.users.models import Profile, User
 from app.features.users.repository import UserRepository
 

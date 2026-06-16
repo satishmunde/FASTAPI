@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.core.repository import BaseRepository
+from app.core.db.repository import BaseRepository
 from app.features.notifications.models import FCMDevice, Notification
 from app.features.users.models import User
 

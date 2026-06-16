@@ -1,7 +1,7 @@
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
-from app.core.security import create_access_token
+from app.core.auth.security import create_access_token
 
 
 def test_websocket_ping_pong(client, regular_user):

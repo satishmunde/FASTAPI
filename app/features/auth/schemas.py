@@ -10,17 +10,17 @@ class Token(BaseModel):
 
 
 class OTPRequest(BaseModel):
-    phone_number: str = Field(..., description="Phone number with country code")
+    identifier: str = Field(..., description="Phone number or email address")
 
 
 class OTPVerify(BaseModel):
-    phone_number: str
+    identifier: str
     otp: str = Field(..., min_length=4, max_length=6)
     password: Optional[str] = Field(None, min_length=6)
 
 
 class UserLogin(BaseModel):
-    phone_number: str
+    identifier: str
     password: str
 
 

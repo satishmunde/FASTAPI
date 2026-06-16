@@ -5,9 +5,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.core.database import get_db
-from app.core.deps import get_current_superuser
+from app.core.db.database import get_db
+from app.features.auth.deps import get_current_superuser
 from app.features.users.models import User
 
 from .schemas import (
@@ -21,7 +20,6 @@ from .schemas import (
     FeatureFlagResponse,
     FeatureFlagState,
     FeatureFlagUpdate,
-    HealthStatus,
     SecurityAuditResponse,
     SystemHealthResponse,
     UnblockIPRequest,
@@ -243,7 +241,7 @@ async def clear_cache(
     current_user: User = Depends(get_current_superuser),
 ):
     """Clear Redis cache."""
-    from app.core.cache import get_redis_client
+    from app.core.cache.cache import get_redis_client
 
     try:
         redis = get_redis_client()

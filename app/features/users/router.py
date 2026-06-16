@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.core.deps import get_current_active_user
+from app.features.auth.deps import get_current_active_user
 from app.features.users.models import User
 from app.features.users.schemas import ProfileUpdate, UserResponse
 from app.features.users.service import UserProfileService, get_user_profile_service

@@ -3,7 +3,6 @@
 Tests for IDOR protection: users cannot access other users' payment orders.
 """
 
-import pytest
 from fastapi import status
 
 
@@ -43,7 +42,7 @@ class TestPaymentAuthorization:
 
         # Verify own order - should get response (gateway may fail)
         response = client.get(
-            f"/api/payment/verify/own_order_456/",
+            "/api/payment/verify/own_order_456/",
             headers=auth_headers,
         )
         # Should not be 404 (order exists and belongs to user)
@@ -79,7 +78,7 @@ class TestPaymentAuthorization:
 
         # Regular user tries to verify other user's order
         response = client.get(
-            f"/api/payment/verify/other_user_order_789/",
+            "/api/payment/verify/other_user_order_789/",
             headers=auth_headers,
         )
 
@@ -135,7 +134,7 @@ class TestPaymentAuthorization:
         order_id = "persist_test_order"
 
         # Make request (may fail at gateway)
-        response = client.post(
+        client.post(
             "/api/payment/create/",
             headers=auth_headers,
             json={

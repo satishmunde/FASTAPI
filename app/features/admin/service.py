@@ -1,19 +1,16 @@
 """Admin panel service layer."""
 
 import time
-from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
-from enum import Enum
-from typing import Any, Optional
+from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from app.core.cache import get_redis_client
-from app.core.config import settings
-from app.core.database import engine
-from app.core.feature_flags import FeatureFlag, FeatureFlagState, feature_manager
-from app.core.logging import get_logger
-from app.core.security import get_password_hash
+from app.core.cache.cache import get_redis_client
+from app.core.setup.config import settings
+from app.core.db.database import engine
+from app.core.setup.feature_flags import FeatureFlag, FeatureState, feature_manager
+from app.core.observability.logging import get_logger
 from app.features.users.models import User
 from app.features.users.repository import UserRepository
 
@@ -27,6 +24,7 @@ from .schemas import (
     ConfigItem,
     FeatureFlagCreate,
     FeatureFlagResponse,
+    FeatureFlagState,
     FeatureFlagUpdate,
     HealthStatus,
     SecurityAuditResponse,
@@ -149,7 +147,7 @@ class AdminService:
         # Check Celery (if configured)
         celery_start = time.time()
         try:
-            from app.core.celery_app import celery_app
+            from app.core.jobs.celery_app import celery_app
             celery_app.control.ping(timeout=1)
             celery_status = HealthStatus.HEALTHY
         except Exception:

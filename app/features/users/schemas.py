@@ -7,7 +7,6 @@ from pydantic import BaseModel, EmailStr
 class ProfileBase(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
-    email: Optional[EmailStr] = None
     avatar_url: Optional[str] = None
 
 
@@ -24,7 +23,8 @@ class ProfileResponse(ProfileBase):
 
 
 class UserBase(BaseModel):
-    phone_number: str
+    phone_number: Optional[str] = None
+    email: Optional[EmailStr] = None
 
 
 class UserResponse(UserBase):
